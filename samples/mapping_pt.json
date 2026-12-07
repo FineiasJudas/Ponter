@@ -1,0 +1,13 @@
+{
+  "record_type": "policy",
+  "fields": {
+    "policy_number": "apolice",
+    "holder_name": "segurado",
+    "product": {"column": "ramo",
+                "map": {"AUTO": "auto", "SAUDE": "health", "HABITACAO": "home", "VIDA": "life"}},
+    "start_date": {"column": "inicio", "format": "%d/%m/%Y"},
+    "end_date": {"column": "fim", "format": "%d/%m/%Y"},
+    "premium_amount": "premio"
+  },
+  "key_fields": ["policy_number"]
+}

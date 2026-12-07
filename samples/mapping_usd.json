@@ -1,0 +1,14 @@
+{
+  "record_type": "policy",
+  "fields": {
+    "policy_number": "policy_no",
+    "holder_name": "client",
+    "product": {"column": "line",
+                "map": {"MOTOR": "auto", "HEALTH": "health", "HOME": "home", "LIFE": "life"}},
+    "start_date": {"column": "from", "format": "%Y-%m-%d"},
+    "end_date": {"column": "to", "format": "%Y-%m-%d"},
+    "premium_amount": "premium_usd"
+  },
+  "currency": {"from": "USD", "to": "AOA", "rate": 900},
+  "key_fields": ["policy_number"]
+}

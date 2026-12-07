@@ -1,0 +1,8 @@
+Django>=5.0,<5.2
+djangorestframework>=3.15
+drf-spectacular>=0.27
+psycopg[binary]>=3.1
+zeep>=4.2
+pytest>=8.0
+pytest-django>=4.8
+ruff>=0.5

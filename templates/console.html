@@ -1,0 +1,239 @@
+{% verbatim %}<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponte · Consola de testes</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd6;--ac:#1f5fbf;--ok:#17653a;--okbg:#e3f4ea;--er:#a1261b;--erbg:#fbe8e6;--wa:#8a5a00;--wabg:#fdf1d8;--code:#1e1e1e;--codefg:#d7e4d0}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecece8;--mut:#9a9a93;--card:#212120;--bd:#3a3a37;--ac:#7aa7ee;--ok:#7dd9a0;--okbg:#17301f;--er:#f2958c;--erbg:#3a1d1a;--wa:#f0c36a;--wabg:#352a10}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+header{padding:18px 20px 0;max-width:1000px;margin:auto}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:13px;margin:2px 0 14px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--bd);max-width:1000px;margin:auto;padding:0 20px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--fg);border-color:var(--ac);font-weight:600}
+main{max-width:1000px;margin:auto;padding:18px 20px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+textarea{font:13px/1.4 ui-monospace,monospace;min-height:230px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+button.act{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:9px 16px;font:inherit;cursor:pointer;margin-top:12px}
+button.sec{background:none;color:var(--ac);border:1px solid var(--bd);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;margin:12px 6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tr.click{cursor:pointer}tr.click:hover{background:var(--bg)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-er{background:var(--erbg);color:var(--er)}.t-wa{background:var(--wabg);color:var(--wa)}
+.msg{padding:10px 12px;border-radius:8px;margin-top:12px;font-size:14px}
+.drop{border:2px dashed var(--bd);border-radius:10px;padding:26px;text-align:center;color:var(--mut)}
+.drop.over{border-color:var(--ac);color:var(--ac)}
+pre#req{background:var(--code);color:var(--codefg);padding:12px;border-radius:8px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;word-break:break-all}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.pager{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+.pager button{padding:5px 10px}
+code{font-family:ui-monospace,monospace;font-size:12.5px}
+</style>
+</head>
+<body>
+<header><h1>Ponte · Consola de testes</h1><p class="sub">Demonstração de 1 dia · dados fictícios · cada ação mostra o pedido equivalente</p></header>
+<nav id="tabs">
+<button data-t="fontes" class="on">Fontes</button><button data-t="ingerir">Ingerir</button><button data-t="lotes">Lotes</button><button data-t="apolices">Apólices</button>
+</nav>
+<main>
+
+<section id="fontes" class="on">
+<div class="card">
+<div class="row"><div><label>Nome da fonte</label><input id="s-name" placeholder="Corretor A"></div>
+<div><label>Tipo</label><select id="s-type"><option value="csv">csv</option><option value="rest" disabled>rest (em breve)</option><option value="soap" disabled>soap (em breve)</option></select></div></div>
+<label>Mapeamento (JSON)</label><textarea id="s-map" spellcheck="false"></textarea>
+<button class="sec" id="p-pt">Exemplo: CSV em português</button><button class="sec" id="p-usd">Exemplo: CSV em USD</button><br>
+<button class="act" id="s-save">Guardar mapeamento</button>
+<div id="s-msg"></div>
+</div>
+<div class="card"><table><thead><tr><th>ID</th><th>Nome</th><th>Tipo</th></tr></thead><tbody id="s-list"></tbody></table></div>
+</section>
+
+<section id="ingerir">
+<div class="card">
+<label>Fonte</label><select id="i-source"></select>
+<label>Ficheiro CSV (máx. 5 MB)</label>
+<div class="drop" id="drop">Arraste o CSV aqui ou <a href="#" id="pick">escolha um ficheiro</a><br><span id="fname" class="hint">Nenhum ficheiro</span></div>
+<input type="file" id="file" accept=".csv,text/csv" hidden>
+<button class="act" id="i-go">Processar</button>
+<div id="i-msg"></div>
+</div>
+<div class="card" id="i-rej" hidden><strong>Registos rejeitados</strong><table><thead><tr><th>Linha</th><th>Código</th><th>Motivo</th><th>Original</th></tr></thead><tbody id="i-rej-body"></tbody></table><p class="hint" id="i-rej-note"></p></div>
+</section>
+
+<section id="lotes">
+<div class="card"><table><thead><tr><th>Lote</th><th>Fonte</th><th>Estado</th><th>Total</th><th>Aceites</th><th>Rejeit.</th></tr></thead><tbody id="b-list"></tbody></table>
+<p class="hint">Clique num lote para ver os rejeitados.</p></div>
+<div class="card" id="b-rej" hidden><strong id="b-rej-title"></strong><table><thead><tr><th>Linha</th><th>Código</th><th>Motivo</th></tr></thead><tbody id="b-rej-body"></tbody></table></div>
+</section>
+
+<section id="apolices">
+<div class="card">
+<div class="row"><div><label>Fonte</label><select id="f-source"><option value="">todas</option></select></div>
+<div><label>Ramo</label><select id="f-product"><option value="">todos</option><option>auto</option><option>health</option><option>home</option><option>life</option></select></div>
+<div><label>Estado</label><select id="f-status"><option value="">todos</option><option value="active">ativa</option><option value="expired">expirada</option></select></div></div>
+<div class="row"><div><label>Segurado contém</label><input id="f-holder"></div>
+<div><label>Início desde</label><input id="f-from" type="date"></div>
+<div><label>Início até</label><input id="f-to" type="date"></div>
+<div><label>A expirar em N dias</label><input id="f-days" type="number" min="0" placeholder="ex.: 30"></div></div>
+<button class="act" id="f-go">Consultar</button>
+<p class="hint">Com "N dias" preenchido usa <code>/api/policies/expiring/</code> e ignora os outros filtros.</p>
+</div>
+<div class="card"><table><thead><tr><th>Número</th><th>Segurado</th><th>Ramo</th><th>Fim</th><th>Prémio (AOA)</th><th>Estado</th></tr></thead><tbody id="f-body"></tbody></table>
+<div class="pager"><button class="sec" id="f-prev">‹</button><span id="f-info"></span><button class="sec" id="f-next">›</button></div></div>
+</section>
+
+<div class="card"><strong>Pedido equivalente</strong><pre id="req">Ainda nada. Faça uma ação.</pre></div>
+</main>
+
+<script>
+var $ = function(s){return document.querySelector(s)};
+var esc = function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var HOST = location.origin;
+var PRESETS = {
+ pt:{record_type:"policy",fields:{policy_number:"apolice",holder_name:"segurado",product:{column:"ramo",map:{AUTO:"auto",SAUDE:"health",HABITACAO:"home",VIDA:"life"}},start_date:{column:"inicio",format:"%d/%m/%Y"},end_date:{column:"fim",format:"%d/%m/%Y"},premium_amount:"premio"},key_fields:["policy_number"]},
+ usd:{record_type:"policy",fields:{policy_number:"policy_no",holder_name:"client",product:{column:"line",map:{MOTOR:"auto",HEALTH:"health",HOME:"home",LIFE:"life"}},start_date:{column:"from",format:"%Y-%m-%d"},end_date:{column:"to",format:"%Y-%m-%d"},premium_amount:"premium_usd"},currency:{from:"USD",to:"AOA",rate:900},key_fields:["policy_number"]}
+};
+function showReq(t){$('#req').textContent=t}
+function tag(kind,text){return '<span class="tag t-'+kind+'">'+esc(text)+'</span>'}
+function stateTag(s){
+ if(s==='completed')return tag('ok','✔ concluído');
+ if(s==='failed')return tag('er','✖ falhou');
+ if(s==='processing')return tag('wa','… a processar');
+ return tag('wa','pendente');
+}
+function msg(el,kind,text){el.innerHTML='<div class="msg t-'+kind+'">'+(kind==='ok'?'✔ ':kind==='er'?'✖ ':'⚠ ')+esc(text)+'</div>'}
+function api(method,path,body,form){
+ var o={method:method,headers:{}};
+ if(form){o.body=form}else if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+ return fetch(path,o).then(function(r){return r.json().catch(function(){return {}}).then(function(d){return {status:r.status,data:d}})});
+}
+function errText(d){return d&&d.error?d.error.code+': '+d.error.message:'Erro desconhecido'}
+
+/* separadores */
+document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b)});
+ document.querySelectorAll('main section').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.t)});
+ if(b.dataset.t==='lotes')loadBatches();
+ if(b.dataset.t==='apolices')loadPolicies(1);
+}});
+
+/* fontes */
+var sources=[];
+function loadSources(){
+ return api('GET','/api/sources/').then(function(r){
+  sources=r.data.results||[];
+  $('#s-list').innerHTML=sources.map(function(s){return '<tr><td>'+s.id+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.type)+'</td></tr>'}).join('')||'<tr><td colspan="3" class="hint">Sem fontes. Crie uma acima.</td></tr>';
+  var opts=sources.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' (#'+s.id+')</option>'}).join('');
+  $('#i-source').innerHTML=opts||'<option value="">crie uma fonte primeiro</option>';
+  $('#f-source').innerHTML='<option value="">todas</option>'+opts;
+ });
+}
+$('#p-pt').onclick=function(){$('#s-map').value=JSON.stringify(PRESETS.pt,null,2);if(!$('#s-name').value)$('#s-name').value='Corretor PT'};
+$('#p-usd').onclick=function(){$('#s-map').value=JSON.stringify(PRESETS.usd,null,2);if(!$('#s-name').value)$('#s-name').value='Parceiro USD'};
+$('#s-save').onclick=function(){
+ var mapping;
+ try{mapping=JSON.parse($('#s-map').value)}catch(e){msg($('#s-msg'),'er','JSON inválido: '+e.message);return}
+ var body={name:$('#s-name').value.trim(),type:$('#s-type').value,mapping:mapping};
+ showReq("curl -X POST "+HOST+"/api/sources/ \\\n  -H 'Content-Type: application/json' \\\n  -d '"+JSON.stringify(body)+"'");
+ api('POST','/api/sources/',body).then(function(r){
+  if(r.status===201){msg($('#s-msg'),'ok','Fonte #'+r.data.id+' criada.');loadSources()}
+  else if(r.status===400&&r.data.error){msg($('#s-msg'),'er','Pedido inválido (400): '+r.data.error.message)}
+  else msg($('#s-msg'),'er',r.status+' · '+errText(r.data));
+ });
+};
+
+/* ingerir */
+var chosen=null;
+function setFile(f){chosen=f;$('#fname').textContent=f?f.name+' ('+Math.round(f.size/1024)+' KB)':'Nenhum ficheiro'}
+$('#pick').onclick=function(e){e.preventDefault();$('#file').click()};
+$('#file').onchange=function(){setFile(this.files[0])};
+var drop=$('#drop');
+['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
+drop.addEventListener('drop',function(e){if(e.dataTransfer.files[0])setFile(e.dataTransfer.files[0])});
+
+function rejRows(items){return items.map(function(x){return '<tr><td>'+x.line_number+'</td><td>'+tag('er',x.reason_code)+'</td><td>'+esc(x.reason_detail)+'</td>'+(x.raw!==undefined?'<td><code>'+esc(JSON.stringify(x.raw))+'</code></td>':'')+'</tr>'}).join('')}
+
+$('#i-go').onclick=function(){
+ var sid=$('#i-source').value;
+ if(!sid){msg($('#i-msg'),'er','Escolha uma fonte.');return}
+ if(!chosen){msg($('#i-msg'),'er','Escolha um ficheiro CSV.');return}
+ var fd=new FormData();fd.append('file',chosen);
+ $('#i-rej').hidden=true;
+ showReq("curl -F \"file=@"+chosen.name+"\" \\\n  "+HOST+"/api/sources/"+sid+"/ingest/");
+ msg($('#i-msg'),'wa','A processar…');
+ api('POST','/api/sources/'+sid+'/ingest/',null,fd).then(function(r){
+  var d=r.data;
+  if(r.status===201){
+   var t=d.accepted+' aceites, '+d.rejected+' rejeitados (lote #'+d.batch_id+', total '+d.total+')';
+   msg($('#i-msg'),d.warning?'wa':'ok',t+(d.warning?' · '+d.warning:''));
+   if(d.rejected>0)api('GET','/api/batches/'+d.batch_id+'/rejected/').then(function(rr){
+    $('#i-rej-body').innerHTML=rejRows(rr.data.results||[]);
+    $('#i-rej-note').textContent=rr.data.count>(rr.data.results||[]).length?'A mostrar os primeiros '+rr.data.results.length+' de '+rr.data.count+'.':'';
+    $('#i-rej').hidden=false;
+   });
+  }else if(r.status===413){msg($('#i-msg'),'er','Ficheiro demasiado grande (413): '+d.error.message+' Nenhum lote foi criado.')}
+  else if(r.status===422){msg($('#i-msg'),'er','Lote #'+(d.error.batch_id||'?')+' falhou (422): '+d.error.message+' Nada foi gravado.')}
+  else msg($('#i-msg'),'er',r.status+' · '+errText(d));
+ });
+};
+
+/* lotes */
+function loadBatches(){
+ showReq('curl '+HOST+'/api/batches/');
+ api('GET','/api/batches/').then(function(r){
+  var items=r.data.results||[];
+  $('#b-list').innerHTML=items.map(function(b){return '<tr class="click" data-id="'+b.id+'"><td>#'+b.id+'</td><td>'+b.source+'</td><td>'+stateTag(b.status)+(b.error_message?'<div class="hint">'+esc(b.error_message)+'</div>':'')+'</td><td>'+b.total+'</td><td>'+b.accepted+'</td><td>'+b.rejected+'</td></tr>'}).join('')||'<tr><td colspan="6" class="hint">Ainda sem lotes.</td></tr>';
+  document.querySelectorAll('#b-list tr.click').forEach(function(tr){tr.onclick=function(){loadRejected(tr.dataset.id)}});
+ });
+}
+function loadRejected(id){
+ showReq('curl '+HOST+'/api/batches/'+id+'/rejected/');
+ api('GET','/api/batches/'+id+'/rejected/').then(function(r){
+  var items=r.data.results||[];
+  $('#b-rej-title').textContent='Lote #'+id+': '+(r.data.count||0)+' rejeitado(s)';
+  $('#b-rej-body').innerHTML=rejRows(items)||'<tr><td colspan="3" class="hint">Nenhum.</td></tr>';
+  $('#b-rej').hidden=false;
+ });
+}
+
+/* apólices */
+var page=1;
+function loadPolicies(p){
+ page=p||1;
+ var days=$('#f-days').value,path,q=[];
+ if(days!==''){path='/api/policies/expiring/';q.push('days='+encodeURIComponent(days))}
+ else{
+  path='/api/policies/';
+  [['source','#f-source'],['product','#f-product'],['status','#f-status'],['holder','#f-holder'],['from','#f-from'],['to','#f-to']].forEach(function(f){var v=$(f[1]).value;if(v)q.push(f[0]+'='+encodeURIComponent(v))});
+ }
+ if(page>1)q.push('page='+page);
+ var url=path+(q.length?'?'+q.join('&'):'');
+ showReq('curl "'+HOST+url+'"');
+ api('GET',url).then(function(r){
+  if(r.status!==200){$('#f-body').innerHTML='<tr><td colspan="6">'+tag('er','✖ '+esc(errText(r.data)))+'</td></tr>';$('#f-info').textContent='';return}
+  var items=r.data.results||[];
+  $('#f-body').innerHTML=items.map(function(x){return '<tr><td>'+esc(x.policy_number)+'</td><td>'+esc(x.holder_name)+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.end_date)+'</td><td>'+esc(x.premium_amount)+'</td><td>'+(x.status==='active'?tag('ok','✔ ativa'):tag('er','✖ expirada'))+'</td></tr>'}).join('')||'<tr><td colspan="6" class="hint">Sem resultados.</td></tr>';
+  $('#f-info').textContent=r.data.count+' apólice(s) · página '+page;
+  $('#f-prev').disabled=!r.data.previous;$('#f-next').disabled=!r.data.next;
+ });
+}
+$('#f-go').onclick=function(){loadPolicies(1)};
+$('#f-prev').onclick=function(){loadPolicies(page-1)};
+$('#f-next').onclick=function(){loadPolicies(page+1)};
+
+$('#p-pt').click();$('#s-name').value='';
+loadSources();
+</script>
+</body>
+</html>{% endverbatim %}
