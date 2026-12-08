@@ -1,0 +1,5 @@
+[
+  {"numero": "RE-4001", "titular": {"nome": "Marta Gomes"}, "tipo": "AUTO", "inicio": "2026-05-01", "fim": "2027-05-01", "valor": 175000},
+  {"numero": "RE-4002", "titular": {"nome": "Óscar Pires"}, "tipo": "VIDA", "inicio": "2026-06-01", "fim": "2027-06-01", "valor": "220000.50"},
+  {"numero": "RE-4003", "titular": {"nome": "Rita Lemos"}, "tipo": "BARCO", "inicio": "2026-06-01", "fim": "2027-06-01", "valor": 90000}
+]

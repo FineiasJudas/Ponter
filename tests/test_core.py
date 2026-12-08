@@ -5,8 +5,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from apps.ingestion.connectors import read_csv
-from apps.ingestion.errors import FileTooLarge, MappingError
+from apps.ingestion.connectors import fetch_json, read_csv, read_json
+from apps.ingestion.errors import FileTooLarge, MappingError, SourceUnavailable
 from apps.ingestion.mapping import apply_mapping, validate_mapping
 from apps.ingestion.pipeline import run_pipeline
 
@@ -97,6 +97,79 @@ class PipelineTests(unittest.TestCase):
         states = {rec["end_date"].month: rec["status"] for _, rec in r.accepted}
         self.assertEqual(states[1], "expired")   # terminou em 01/01/2027
         self.assertEqual(states[10], "active")   # termina em 01/10/2027
+
+
+class RestJsonTests(unittest.TestCase):
+    def setUp(self):
+        self.m = load("mapping_rest.json")
+        self.payload = json.loads((S / "rest_payload.json").read_text(encoding="utf-8"))
+
+    def test_json_com_campos_aninhados(self):
+        r = run_pipeline(read_json(self.payload, self.m), self.m, today=TODAY)
+        self.assertEqual([rec["holder_name"] for _, rec in r.accepted], ["Marta Gomes", "Óscar Pires"])
+        self.assertEqual(r.accepted[1][1]["premium_amount"], Decimal("220000.50"))
+        self.assertEqual([x["reason_code"] for x in r.rejected], ["UNKNOWN_PRODUCT"])
+        self.assertEqual(r.rejected[0]["line_number"], 3)
+
+    def test_formato_records(self):
+        r = run_pipeline(read_json({"records": self.payload}, self.m), self.m, today=TODAY)
+        self.assertEqual(r.total, 3)
+
+    def test_json_invalido_e_campo_em_falta(self):
+        with self.assertRaises(MappingError):
+            read_json({"outra": 1}, self.m)
+        with self.assertRaises(MappingError):
+            read_json([], self.m)
+        with self.assertRaises(MappingError):
+            read_json([1, 2], self.m)
+        with self.assertRaises(MappingError) as ctx:
+            read_json([{"numero": "X"}], self.m)
+        self.assertIn("titular.nome", str(ctx.exception))
+
+    def test_registo_sem_campo_e_rejeitado_nao_derruba_o_lote(self):
+        data = [dict(self.payload[0]), {"numero": "RE-9", "tipo": "AUTO", "inicio": "2026-01-01",
+                                        "fim": "2027-01-01", "valor": 10}]
+        data[1]["titular"] = {"nome": ""}
+        r = run_pipeline(read_json(data, self.m), self.m, today=TODAY)
+        self.assertEqual([x["reason_code"] for x in r.rejected], ["MISSING_FIELD"])
+
+
+class FetchJsonTests(unittest.TestCase):
+    """Servidor HTTP local de verdade: testa o código HTTP da fonte em baixo."""
+
+    def serve(self, status, body):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from threading import Thread
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_port}/"
+
+    def test_fonte_ok(self):
+        self.assertEqual(fetch_json(self.serve(200, b'[{"a": 1}]')), [{"a": 1}])
+
+    def test_fonte_em_baixo_devolve_codigo_http(self):
+        with self.assertRaises(SourceUnavailable) as ctx:
+            fetch_json(self.serve(503, b"{}"))
+        self.assertIn("503", str(ctx.exception))
+
+    def test_json_invalido_e_url_invalido(self):
+        with self.assertRaises(MappingError):
+            fetch_json(self.serve(200, b"nao e json"))
+        with self.assertRaises(MappingError):
+            fetch_json("ftp://x/y")
 
 
 if __name__ == "__main__":

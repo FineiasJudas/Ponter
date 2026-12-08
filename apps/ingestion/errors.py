@@ -13,3 +13,7 @@ class MappingError(Exception):
 
 class FileTooLarge(Exception):
     """Ficheiro acima do limite: recusado antes de criar lote (HTTP 413)."""
+
+
+class SourceUnavailable(Exception):
+    """A fonte externa não respondeu ou respondeu com erro HTTP: lote failed com o motivo (HTTP 502)."""

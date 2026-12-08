@@ -1,0 +1,62 @@
+[
+  {
+    "numero": "RE-5001",
+    "titular": {
+      "nome": "Paulo Dias"
+    },
+    "tipo": "SAUDE",
+    "inicio": "2026-03-01",
+    "fim": "2027-03-01",
+    "valor": 120000
+  },
+  {
+    "numero": "RE-5002",
+    "titular": {
+      "nome": ""
+    },
+    "tipo": "AUTO",
+    "inicio": "2026-03-01",
+    "fim": "2027-03-01",
+    "valor": 120000
+  },
+  {
+    "numero": "RE-5003",
+    "titular": {
+      "nome": "Sara Melo"
+    },
+    "tipo": "VIDA",
+    "inicio": "01/03/2026",
+    "fim": "2027-03-01",
+    "valor": 120000
+  },
+  {
+    "numero": "RE-5004",
+    "titular": {
+      "nome": "Tomás Reis"
+    },
+    "tipo": "HABITACAO",
+    "inicio": "2026-03-01",
+    "fim": "2026-01-01",
+    "valor": 120000
+  },
+  {
+    "numero": "RE-5005",
+    "titular": {
+      "nome": "Vera Luz"
+    },
+    "tipo": "AUTO",
+    "inicio": "2026-03-01",
+    "fim": "2027-03-01",
+    "valor": "abc"
+  },
+  {
+    "numero": "RE-5001",
+    "titular": {
+      "nome": "Paulo Dias"
+    },
+    "tipo": "SAUDE",
+    "inicio": "2026-03-01",
+    "fim": "2027-03-01",
+    "valor": 120000
+  }
+]

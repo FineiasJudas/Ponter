@@ -4,8 +4,8 @@ from django.utils import timezone
 
 from apps.policies.models import Policy
 
-from .connectors import read_csv
-from .errors import FileTooLarge, MappingError
+from .connectors import fetch_json, read_csv, read_json
+from .errors import FileTooLarge, MappingError, SourceUnavailable
 from .mapping import validate_mapping
 from .models import IngestionBatch, RejectedRecord
 from .pipeline import run_pipeline
@@ -20,15 +20,12 @@ def _close(batch, status, **fields):
     return batch
 
 
-def ingest_csv(source, data: bytes, max_bytes: int) -> IngestionBatch:
-    # ficheiro grande: recusado antes de criar lote (a view devolve 413)
-    if len(data) > max_bytes:
-        raise FileTooLarge(f"Ficheiro acima de {max_bytes // (1024 * 1024)} MB.")
-
+def _run(source, load_rows) -> IngestionBatch:
+    """load_rows() devolve (posição, registo_cru). Erros estruturais -> lote failed, nada gravado."""
     batch = IngestionBatch.objects.create(source=source, status=IngestionBatch.Status.PROCESSING)
     try:
         validate_mapping(source.mapping)
-        rows = read_csv(data, source.mapping, max_bytes)  # falha cedo se faltarem colunas
+        rows = load_rows()
         existing = set(Policy.objects.filter(source=source).values_list("external_key", flat=True))
         result = run_pipeline(rows, source.mapping, existing_keys=existing)
 
@@ -49,5 +46,26 @@ def ingest_csv(source, data: bytes, max_bytes: int) -> IngestionBatch:
             return _close(batch, IngestionBatch.Status.COMPLETED, total=result.total,
                           accepted=len(result.accepted), rejected=len(result.rejected))
     except MappingError as e:
-        # erro estrutural: nada gravado, lote failed com a razão
+        batch.failure_code = "INVALID_MAPPING"
         return _close(batch, IngestionBatch.Status.FAILED, error_message=str(e)[:500])
+    except SourceUnavailable as e:
+        batch.failure_code = "SOURCE_UNAVAILABLE"
+        return _close(batch, IngestionBatch.Status.FAILED, error_message=str(e)[:500])
+
+
+def ingest_csv(source, data: bytes, max_bytes: int) -> IngestionBatch:
+    # ficheiro grande: recusado antes de criar lote (a view devolve 413)
+    if len(data) > max_bytes:
+        raise FileTooLarge(f"Ficheiro acima de {max_bytes // (1024 * 1024)} MB.")
+    return _run(source, lambda: read_csv(data, source.mapping, max_bytes))
+
+
+def ingest_json(source, payload) -> IngestionBatch:
+    """RF3, modo 'payload enviado'."""
+    return _run(source, lambda: read_json(payload, source.mapping))
+
+
+def ingest_rest_url(source, max_bytes: int) -> IngestionBatch:
+    """RF3, modo 'URL configurada' em mapping['rest']['url']."""
+    url = (source.mapping.get("rest") or {}).get("url")
+    return _run(source, lambda: read_json(fetch_json(url, max_bytes), source.mapping))

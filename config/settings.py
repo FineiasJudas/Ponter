@@ -70,7 +70,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "EXCEPTION_HANDLER": "apps.common.errors.exception_handler",
 }
-SPECTACULAR_SETTINGS = {"TITLE": "Ponte API", "VERSION": "0.1.0",
+SPECTACULAR_SETTINGS = {"TITLE": "Ponter API", "VERSION": "0.1.0",
                         "DESCRIPTION": "Demonstração de 1 dia. Dados fictícios."}
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # limite de 5 MB (RNF)
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES  # também para corpos JSON

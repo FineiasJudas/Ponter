@@ -10,6 +10,22 @@ from .errors import MappingError, RecordError
 CANONICAL_FIELDS = ("policy_number", "holder_name", "product", "start_date", "end_date", "premium_amount")
 
 
+MISSING = object()
+
+
+def lookup(record: dict, path: str, default=None):
+    """Valor de uma chave; aceita caminhos com ponto ('titular.nome') para JSON aninhado."""
+    if path in record:
+        return record[path]
+    cur = record
+    for part in path.split("."):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return default
+    return cur
+
+
 def _column_of(spec):
     return spec if isinstance(spec, str) else spec.get("column")
 
@@ -32,6 +48,11 @@ def validate_mapping(mapping: dict) -> None:
                 raise MappingError("A taxa de câmbio tem de ser positiva.")
         except (KeyError, InvalidOperation):
             raise MappingError("'currency' precisa de 'rate' numérica.")
+    rest = mapping.get("rest")
+    if rest is not None:
+        url = rest.get("url") if isinstance(rest, dict) else None
+        if url is not None and not (isinstance(url, str) and url.startswith(("http://", "https://"))):
+            raise MappingError("'rest.url' tem de começar por http:// ou https://.")
     keys = mapping.get("key_fields", ["policy_number"])
     unknown = [k for k in keys if k not in fields]
     if unknown:
@@ -62,7 +83,7 @@ def apply_mapping(row: dict, mapping: dict) -> dict:
     out: dict = {}
 
     for name, spec in fields.items():
-        raw = row.get(_column_of(spec))
+        raw = lookup(row, _column_of(spec))
         raw = "" if raw is None else str(raw).strip()
         if isinstance(spec, dict) and "map" in spec:
             # traduzir ramo; se não existir na tabela, fica o valor original em minúsculas

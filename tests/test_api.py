@@ -105,3 +105,65 @@ def test_consola_serve_html(client):
     r = client.get("/")
     assert r.status_code == 200
     assert b"Consola de testes" in r.content
+
+
+# ---------- RF3: fonte REST JSON ----------
+@pytest.fixture
+def rest_source():
+    return Source.objects.create(name="Parceiro REST", type="rest",
+                                 mapping=json.loads((S / "mapping_rest.json").read_text()))
+
+
+def post_json(client, source, payload):
+    return client.post(f"/api/sources/{source.id}/ingest/", payload, format="json")
+
+
+def test_rest_payload(client, rest_source):
+    payload = json.loads((S / "rest_payload.json").read_text(encoding="utf-8"))
+    r = post_json(client, rest_source, payload)
+    assert r.status_code == 201
+    assert (r.data["total"], r.data["accepted"], r.data["rejected"]) == (3, 2, 1)
+    r2 = post_json(client, rest_source, {"records": payload})
+    assert (r2.data["accepted"], r2.data["rejected"]) == (0, 3)  # idempotência
+
+
+def test_rest_url_configurado(client, rest_source, monkeypatch):
+    rest_source.mapping["rest"] = {"url": "http://fonte.exemplo/apolices"}
+    rest_source.save()
+    payload = json.loads((S / "rest_payload.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr("apps.ingestion.services.fetch_json", lambda url, max_bytes: payload)
+    r = client.post(f"/api/sources/{rest_source.id}/ingest/", {}, format="json")
+    assert r.status_code == 201 and r.data["accepted"] == 2
+
+
+def test_rest_fonte_em_baixo_502(client, rest_source, monkeypatch):
+    from apps.ingestion.errors import SourceUnavailable
+
+    def boom(url, max_bytes):
+        raise SourceUnavailable("A fonte respondeu HTTP 503.")
+
+    rest_source.mapping["rest"] = {"url": "http://fonte.exemplo/apolices"}
+    rest_source.save()
+    monkeypatch.setattr("apps.ingestion.services.fetch_json", boom)
+    r = client.post(f"/api/sources/{rest_source.id}/ingest/", {}, format="json")
+    assert r.status_code == 502
+    err = r.json()["error"]
+    assert err["code"] == "SOURCE_UNAVAILABLE" and "503" in err["message"]
+    assert client.get(f"/api/batches/{err['batch_id']}/").json()["status"] == "failed"
+
+
+def test_rest_sem_url_e_sem_corpo_400(client, rest_source):
+    r = client.post(f"/api/sources/{rest_source.id}/ingest/", {}, format="json")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "MISSING_PAYLOAD"
+
+
+def test_rest_campo_em_falta_422(client, rest_source):
+    r = post_json(client, rest_source, [{"numero": "X"}])
+    assert r.status_code == 422 and "titular.nome" in r.json()["error"]["message"]
+
+
+def test_criar_fonte_rest_com_url_invalido(client):
+    m = json.loads((S / "mapping_rest.json").read_text())
+    m["rest"] = {"url": "ftp://x"}
+    r = client.post("/api/sources/", {"name": "R", "type": "rest", "mapping": m}, format="json")
+    assert r.status_code == 422

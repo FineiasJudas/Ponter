@@ -1,0 +1,31 @@
+{
+  "record_type": "policy",
+  "fields": {
+    "policy_number": "numero",
+    "holder_name": "titular.nome",
+    "product": {
+      "column": "tipo",
+      "map": {
+        "AUTO": "auto",
+        "SAUDE": "health",
+        "HABITACAO": "home",
+        "VIDA": "life"
+      }
+    },
+    "start_date": {
+      "column": "inicio",
+      "format": "%Y-%m-%d"
+    },
+    "end_date": {
+      "column": "fim",
+      "format": "%Y-%m-%d"
+    },
+    "premium_amount": "valor"
+  },
+  "key_fields": [
+    "policy_number"
+  ],
+  "rest": {
+    "url": "http://localhost:9000/json-invalido"
+  }
+}
